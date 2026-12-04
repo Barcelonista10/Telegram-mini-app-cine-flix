@@ -1,235 +1,390 @@
+
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="dark">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Canal en Vivo HD</title>
-  <style>
-    :root {
-      --bg: #101a24;
-      --panel: #1c2a38;
-      --panel2: #263747;
-      --text: #f7f9fc;
-      --muted: #a6b6c8;
-      --accent: #d42c82;
-      --blue: #1688d4;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      color: var(--text);
-      background: var(--bg);
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
-    }
-    .top-line {
-      height: 6px;
-      background: linear-gradient(90deg, #d52d82, #7651b9, #087fc4);
-    }
-    .container { width: min(1180px, 100%); margin: auto; padding: 28px 18px 40px; }
-    .player-wrap {
-      overflow: hidden;
-      border: 2px solid #354351;
-      border-radius: 18px;
-      background: #05090d;
-      box-shadow: 0 18px 38px #0004;
-    }
-    .player {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      min-height: 220px;
-      display: block;
-      border: 0;
-      background: #05090d;
-    }
-    .player-placeholder {
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      display: grid;
-      place-content: center;
-      text-align: center;
-      padding: 20px;
-      color: var(--muted);
-      background: radial-gradient(ellipse at center, #1d2c3a, #05090d 75%);
-    }
-    .player-placeholder strong { color: white; font-size: clamp(20px, 3vw, 30px); }
-    .player-placeholder p { margin: 10px 0 0; }
-    .info-card {
-      margin-top: 28px;
-      padding: clamp(22px, 4vw, 42px);
-      border-radius: 24px;
-      background: var(--panel);
-      border-left: 8px solid var(--accent);
-      box-shadow: 0 14px 34px #0002;
-    }
-    h1 { margin: 0 0 16px; font-size: clamp(25px, 4vw, 40px); }
-    .notice { margin: 0 0 24px; color: var(--muted); font-size: clamp(16px, 2.5vw, 22px); line-height: 1.55; }
-    .section-title { margin: 28px 0 14px; font-size: 20px; }
-    .channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-    .channel {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: 100%;
-      min-height: 68px;
-      padding: 14px 16px;
-      text-align: left;
-      color: var(--text);
-      background: var(--panel2);
-      border: 1px solid #3a4c5e;
-      border-radius: 14px;
-      cursor: pointer;
-      font: inherit;
-      transition: background .18s, border-color .18s, transform .18s;
-    }
-    .channel:hover { background: #33495d; transform: translateY(-1px); }
-    .channel.active { border-color: var(--accent); background: #38283b; box-shadow: inset 0 0 0 1px var(--accent); }
-    .channel-icon { font-size: 24px; flex-shrink: 0; }
-    .channel-name { font-weight: 700; }
-    .channel-sub { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; font-weight: 400; }
-    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
-    .action {
-      border: 0; border-radius: 12px; padding: 14px 20px;
-      background: #34485b; color: white; font: inherit; font-weight: 700;
-      cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
-    }
-    .action.primary { background: linear-gradient(100deg, #bd2b78, #7352b5); }
-    .action:hover { filter: brightness(1.1); }
-    .gate {
-      margin-top: 18px; padding: 18px; border: 1px solid #46586b;
-      border-radius: 14px; background: #172330;
-    }
-    .gate[hidden] { display: none; }
-    .gate strong { display: block; margin-bottom: 7px; }
-    .gate p { color: var(--muted); line-height: 1.5; margin: 0 0 14px; }
-    .footnote { margin: 18px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
-    @media (max-width: 600px) {
-      .container { padding: 18px 12px 28px; }
-      .info-card { border-left-width: 5px; border-radius: 18px; }
-      .player, .player-placeholder { min-height: 200px; }
-      .channels { grid-template-columns: 1fr; }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rayko Play - Reproductor M3U</title>
+    <!-- Evita el bloqueo de portadas por hotlinking (TMDB / servidores externos) -->
+    <meta name="referrer" content="no-referrer">
+    <!-- Tailwind CSS para el diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- HLS.js para reproducción fluida de streams .m3u8 y videos web -->
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <!-- Fuente Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+            color: #f4f4f5;
+        }
+        /* Personalización de la barra de desplazamiento */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #52525b;
+        }
+    </style>
 </head>
-<body>
-  <div class="top-line"></div>
-  <main class="container">
-    <div class="player-wrap" id="playerWrap">
-      <div class="player-placeholder" id="placeholder">
-        <div>
-          <strong>📺 Canal en Vivo HD</strong>
-          <p>Selecciona una señal para abrir el reproductor.</p>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- Barra de Navegación Superior -->
+    <header class="sticky top-0 z-40 bg-zinc-950/85 backdrop-blur-md border-b border-zinc-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <!-- Logo y Título -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <svg class="w-5 h-5 text-zinc-950" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight text-white leading-none">RAYKO <span class="text-emerald-400">PLAY</span></h1>
+                    <p class="text-[11px] text-zinc-400 mt-0.5">Catálogo M3U en vivo</p>
+                </div>
+            </div>
+
+            <!-- Barra de Búsqueda -->
+            <div class="flex-1 max-w-md relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Buscar película o título..." 
+                    class="w-full bg-zinc-900/90 border border-zinc-800 text-sm rounded-xl pl-10 pr-4 py-2 text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all"
+                >
+            </div>
+
+            <!-- Botón Recargar Lista -->
+            <button 
+                id="reloadBtn" 
+                title="Recargar lista M3U"
+                class="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition-colors flex items-center gap-2 text-sm font-medium"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                <span class="hidden sm:inline">Actualizar</span>
+            </button>
         </div>
-      </div>
+    </header>
+
+    <!-- Notificación / Banner de Estado (Reemplazo seguro de alert) -->
+    <div id="statusToast" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-zinc-900 border border-zinc-700 text-zinc-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transition-all">
+        <span id="statusIcon" class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+        <p id="statusMessage" class="text-sm font-medium"></p>
     </div>
 
-    <section class="info-card">
-      <h1>📺 Canal en Vivo HD</h1>
-      <p class="notice">Selecciona el canal que quieras ver. Si la señal no carga dentro del reproductor, usa el botón para abrirla en una pestaña nueva.</p>
+    <!-- Contenido Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
 
-      <h2 class="section-title">Señales disponibles</h2>
-      <div class="channels" id="channels">
-        <button class="channel" data-name="Evento 1" data-url="https://streamxhd.sbs/live1.php?stream=evento1">
-          <span class="channel-icon">📺</span><span><span class="channel-name">Señal en vivo</span><span class="channel-sub">Evento 1 · Canal HD</span></span>
-        </button>
-      </div>
+        <!-- Sección del Reproductor de Video (Oculta hasta seleccionar una película) -->
+        <section id="playerSection" class="hidden bg-zinc-900/70 border border-zinc-800 rounded-2xl overflow-hidden shadow-2xl">
+            <div class="p-4 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <span class="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+                        REPRODUCIENDO
+                    </span>
+                    <h2 id="nowPlayingTitle" class="font-semibold text-base sm:text-lg text-white truncate">Selecciona un título</h2>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="copyStreamBtn" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 transition-colors">
+                        Copiar enlace
+                    </button>
+                    <button id="closePlayerBtn" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-red-500/20 hover:text-red-400 text-zinc-400 transition-colors" title="Cerrar reproductor">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Contenedor Responsivo 16:9 -->
+            <div class="relative w-full aspect-video bg-black flex items-center justify-center">
+                <video id="videoPlayer" class="w-full h-full object-contain" controls playsinline></video>
+                <div id="videoFallback" class="hidden absolute inset-0 bg-zinc-950/90 flex flex-col items-center justify-center p-6 text-center">
+                    <p class="text-zinc-300 font-medium mb-2">No se pudo reproducir directamente en el navegador</p>
+                    <p class="text-xs text-zinc-500 max-w-md mb-4">Algunos servidores bloquean la reproducción web directa (CORS o formato MKV/AVI). Puedes abrir el enlace en VLC o en una pestaña nueva.</p>
+                    <a id="externalLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition-colors">
+                        Abrir enlace directo
+                    </a>
+                </div>
+            </div>
+        </section>
 
-      <div class="gate" id="adGate" hidden>
-        <strong>Publicidad antes de la señal</strong>
-        <p>Se abrió el enlace publicitario en otra pestaña. Cuando termines, vuelve aquí y pulsa «Continuar a la señal». Esta página no puede verificar si el anuncio se completó.</p>
-        <div class="actions">
-          <button class="action primary" id="continueBtn" type="button">Continuar a la señal</button>
-          <button class="action" id="cancelBtn" type="button">Cancelar</button>
+        <!-- Barra de Filtros por Categoría y Contador -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div id="categoryFilters" class="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0">
+                <!-- Botones generados dinámicamente -->
+            </div>
+            <div class="text-xs text-zinc-400 shrink-0 font-medium">
+                Mostrando <span id="itemCount" class="text-white font-semibold">0</span> títulos
+            </div>
         </div>
-      </div>
-      <div class="actions">
-        <button class="action primary" id="reloadBtn" type="button">↻ Recargar reproductor</button>
-        <a class="action" id="openBtn" href="#" target="_blank" rel="noopener noreferrer" hidden>↗ Abrir señal en otra pestaña</a>
-      </div>
-      <p class="footnote">Nota: el enlace publicitario se abre en una pestaña aparte. Algunos sitios externos bloquean la reproducción integrada. Utiliza fuentes de transmisión que tengas autorización para reproducir.</p>
-    </section>
-  </main>
 
-  <script>
-    const playerWrap = document.getElementById('playerWrap');
-    const openBtn = document.getElementById('openBtn');
-    const reloadBtn = document.getElementById('reloadBtn');
-    const adGate = document.getElementById('adGate');
-    const continueBtn = document.getElementById('continueBtn');
-    const cancelBtn = document.getElementById('cancelBtn');
-    const channelButtons = [...document.querySelectorAll('.channel')];
+        <!-- Estado de Carga -->
+        <div id="loader" class="py-20 flex flex-col items-center justify-center text-center gap-4">
+            <div class="w-10 h-10 border-4 border-zinc-800 border-t-emerald-500 rounded-full animate-spin"></div>
+            <p class="text-sm text-zinc-400">Descargando y analizando lista M3U desde GitHub...</p>
+        </div>
 
-    const SMARTLINK_URL = 'https://auctionr.org/4/b475537bac98538b15e0b952c8d48727';
-    let selectedUrl = '';
-    let selectedButton = null;
-    let waitingForAdReturn = false;
-    let signalLoaded = false;
+        <!-- Cuadrícula de Películas / Canales -->
+        <div id="mediaGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+            <!-- Tarjetas generadas dinámicamente -->
+        </div>
 
-    function loadSelectedSignal() {
-      if (!selectedUrl) return;
-      playerWrap.innerHTML = '';
-      const frame = document.createElement('iframe');
-      frame.className = 'player';
-      frame.title = selectedButton ? selectedButton.dataset.name : 'Canal en Vivo HD';
-      frame.src = selectedUrl;
-      frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
-      frame.allowFullscreen = true;
-      frame.referrerPolicy = 'no-referrer';
-      frame.loading = 'eager';
-      playerWrap.appendChild(frame);
-      openBtn.href = selectedUrl;
-      openBtn.hidden = false;
-      adGate.hidden = true;
-      waitingForAdReturn = false;
-      signalLoaded = true;
+        <!-- Estado Vacío -->
+        <div id="emptyState" class="hidden py-16 text-center">
+            <p class="text-zinc-400 font-medium">No se encontraron resultados para tu búsqueda.</p>
+        </div>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="border-t border-zinc-900 py-6 mt-12 text-center text-xs text-zinc-500">
+        Plantilla reproductor M3U • Fuente cargada dinámicamente desde GitHub
+    </footer>
+
+    <script>
+/* ========= CONFIGURACIÓN =========
+   Pon aquí la URL directa (raw) de TU lista M3U */
+const M3U_URL = 'https://raw.githubusercontent.com/Barcelonista10/Proyecto-RAYKO-PLAY/main/Pel%C3%ADculas%20PelotaLibre.m3u';
+const FALLBACK_CDN = 'https://cdn.jsdelivr.net/gh/Barcelonista10/Proyecto-RAYKO-PLAY@main/Pel%C3%ADculas%20PelotaLibre.m3u';
+
+let allItems = [], filteredItems = [], renderedCount = 0;
+const PAGE_SIZE = 40;
+let activeCategory = 'Todas', currentStreamUrl = '', hlsInstance = null;
+
+const $ = id => document.getElementById(id);
+const mediaGrid = $('mediaGrid'), categoryFilters = $('categoryFilters'), searchInput = $('searchInput'),
+      itemCount = $('itemCount'), loader = $('loader'), emptyState = $('emptyState'),
+      playerSection = $('playerSection'), videoPlayer = $('videoPlayer'),
+      nowPlayingTitle = $('nowPlayingTitle'), videoFallback = $('videoFallback'),
+      externalLinkBtn = $('externalLinkBtn');
+
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function showToast(message, isError = false){
+  $('statusMessage').textContent = message;
+  $('statusIcon').className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + (isError ? 'bg-red-500' : 'bg-emerald-500');
+  $('statusToast').classList.remove('hidden');
+  clearTimeout(window.toastTimer);
+  window.toastTimer = setTimeout(() => $('statusToast').classList.add('hidden'), 3500);
+}
+
+function parseM3U(content){
+  const lines = content.split(/\r?\n/), items = [];
+  let cur = null;
+  for (const raw of lines){
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('#EXTINF:')){
+      const logo = line.match(/(?:tvg-logo|logo|poster)\s*=\s*["']?([^"'\s,]+)["']?/i);
+      const group = line.match(/group-title\s*=\s*["']([^"']*)["']/i);
+      const ci = line.lastIndexOf(',');
+      const title = ci !== -1 ? line.substring(ci + 1).trim() : '';
+      let logoUrl = logo ? logo[1].trim() : '';
+      if (logoUrl.startsWith('http://')) logoUrl = 'https://' + logoUrl.slice(7);
+      cur = { title: title || 'Sin título', logo: logoUrl, group: (group && group[1].trim()) || 'General', url: '' };
+    } else if (!line.startsWith('#')){
+      if (cur){ cur.url = line; items.push(cur); cur = null; }
+      else items.push({ title: 'Stream #' + (items.length + 1), logo: '', group: 'General', url: line });
     }
+  }
+  return items;
+}
 
-    function selectChannel(button) {
-      selectedButton = button;
-      selectedUrl = button.dataset.url;
-      signalLoaded = false;
-      waitingForAdReturn = true;
-      channelButtons.forEach(item => item.classList.toggle('active', item === button));
+async function fetchWithTimeout(url, ms = 7000){
+  const ctrl = new AbortController();
+  const id = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(id);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return await res.text();
+  } catch (err) {
+    clearTimeout(id);
+    throw err;
+  }
+}
 
-      // El Smartlink se abre solo después del clic del usuario.
-      window.open(SMARTLINK_URL, '_blank');
-      adGate.hidden = false;
-      adGate.querySelector('p').textContent =
-        'Cuando termines con la página publicitaria, vuelve a esta pestaña. Intentaremos activar la señal automáticamente. Si no se activa, pulsa «Continuar a la señal». Este sitio no puede verificar si el anuncio se vio completo.';
-    }
+async function fetchM3UData(forceRefresh = false){
+  loader.classList.remove('hidden');
+  mediaGrid.innerHTML = '';
+  emptyState.classList.add('hidden');
 
-    // Al volver desde la pestaña publicitaria, intenta cargar la señal seleccionada.
-    // Esto detecta el regreso a la página, NO la finalización del anuncio.
-    function onReturnFromAd() {
-      if (waitingForAdReturn && !signalLoaded && selectedUrl) {
-        loadSelectedSignal();
+  // Carga instantánea desde caché local si existe
+  if (!forceRefresh) {
+    try {
+      const cached = sessionStorage.getItem('m3u_cache_rayko');
+      if (cached) {
+        allItems = JSON.parse(cached);
+        if (allItems.length > 0) {
+          activeCategory = 'Todas';
+          buildCategories();
+          renderGrid();
+          loader.classList.add('hidden');
+          return;
+        }
       }
-    }
-    window.addEventListener('focus', onReturnFromAd);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') onReturnFromAd();
-    });
+    } catch (e) {}
+  }
 
-    channelButtons.forEach(button => button.addEventListener('click', () => selectChannel(button)));
-    continueBtn.addEventListener('click', loadSelectedSignal);
-    cancelBtn.addEventListener('click', () => {
-      adGate.hidden = true;
-      selectedUrl = '';
-      selectedButton = null;
-      waitingForAdReturn = false;
-      signalLoaded = false;
-      channelButtons.forEach(item => item.classList.remove('active'));
-    });
+  const cleanUrl = M3U_URL.replace('github.com/', 'raw.githubusercontent.com/').replace('/blob/', '/').replace('/refs/heads/', '/');
+  const sources = [FALLBACK_CDN, cleanUrl];
+  let textData = null;
 
-    reloadBtn.addEventListener('click', () => {
-      const frame = playerWrap.querySelector('iframe');
-      if (!frame) {
-        playerWrap.innerHTML = '<div class="player-placeholder"><div><strong>📺 Canal en Vivo HD</strong><p>Primero selecciona una señal.</p></div></div>';
-        return;
-      }
-      const current = frame.src;
-      frame.src = 'about:blank';
-      window.setTimeout(() => { frame.src = current; }, 100);
-    });
-  </script>
+  for (const src of sources) {
+    try {
+      textData = await fetchWithTimeout(src, 8000);
+      if (textData && textData.includes('#EXT')) break;
+    } catch (e) {}
+  }
+
+  if (textData) {
+    allItems = parseM3U(textData);
+    try { sessionStorage.setItem('m3u_cache_rayko', JSON.stringify(allItems)); } catch (e) {}
+    activeCategory = 'Todas';
+    buildCategories();
+    renderGrid();
+    showToast('Lista cargada: ' + allItems.length + ' títulos');
+  } else {
+    emptyState.firstElementChild.textContent = 'Tiempo de espera agotado o red bloqueada en esta vista previa. Ábrelo en tu navegador o Blogger.';
+    emptyState.classList.remove('hidden');
+    showToast('No se pudo conectar al servidor', true);
+  }
+  loader.classList.add('hidden');
+}
+
+function buildCategories(){
+  const groups = ['Todas', ...new Set(allItems.map(i => i.group))];
+  categoryFilters.innerHTML = '';
+  groups.forEach(g => {
+    const b = document.createElement('button');
+    b.textContent = g;
+    b.className = 'whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ' +
+      (g === activeCategory ? 'bg-emerald-500 text-zinc-950 border-emerald-500' : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-600');
+    b.addEventListener('click', () => { activeCategory = g; buildCategories(); renderGrid(); });
+    categoryFilters.appendChild(b);
+  });
+}
+
+function renderGrid(){
+  const q = searchInput.value.toLowerCase().trim();
+  filteredItems = allItems.filter(i =>
+    (activeCategory === 'Todas' || i.group === activeCategory) &&
+    (i.title.toLowerCase().includes(q) || i.group.toLowerCase().includes(q)));
+  itemCount.textContent = filteredItems.length;
+  mediaGrid.innerHTML = '';
+  renderedCount = 0;
+  if (!filteredItems.length){
+    emptyState.firstElementChild.textContent = 'No se encontraron resultados.';
+    emptyState.classList.remove('hidden');
+    return;
+  }
+  emptyState.classList.add('hidden');
+  renderMoreItems();
+}
+
+function renderMoreItems(){
+  const batch = filteredItems.slice(renderedCount, renderedCount + PAGE_SIZE);
+  const frag = document.createDocumentFragment();
+  batch.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'group bg-zinc-900/80 border border-zinc-800/90 hover:border-emerald-500/50 rounded-2xl overflow-hidden flex flex-col cursor-pointer transition-all hover:-translate-y-1';
+    const fallback = 'https://placehold.co/400x600/18181b/a1a1aa?text=' + encodeURIComponent(item.title.substring(0, 20));
+    card.innerHTML =
+      '<div class="relative aspect-[2/3] bg-zinc-950 overflow-hidden">' +
+        '<img loading="lazy" referrerpolicy="no-referrer" alt="" class="w-full h-full object-cover">' +
+        '<div class="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-transparent opacity-80"></div>' +
+        '<span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/70 text-[10px] text-zinc-300 border border-white/10 max-w-[85%] truncate">' + esc(item.group) + '</span>' +
+      '</div>' +
+      '<div class="p-3"><h3 class="text-sm font-semibold text-zinc-100 line-clamp-2">' + esc(item.title) + '</h3></div>';
+    const img = card.querySelector('img');
+    img.onerror = function(){
+      if (!this.dataset.retried && item.logo){
+        this.dataset.retried = '1';
+        this.src = 'https://images.weserv.nl/?url=' + encodeURIComponent(item.logo.replace(/^https?:\/\//, ''));
+      } else { this.onerror = null; this.src = fallback; }
+    };
+    img.src = item.logo || fallback;
+    card.addEventListener('click', () => playMedia(item));
+    frag.appendChild(card);
+  });
+  mediaGrid.appendChild(frag);
+  renderedCount += batch.length;
+}
+
+function stopPlayer(){
+  videoPlayer.pause();
+  if (hlsInstance){ hlsInstance.destroy(); hlsInstance = null; }
+  videoPlayer.removeAttribute('src');
+  videoPlayer.load();
+}
+
+function showFallback(url){
+  externalLinkBtn.href = url;
+  videoFallback.classList.remove('hidden');
+}
+
+function playMedia(item){
+  stopPlayer();
+  currentStreamUrl = item.url;
+  nowPlayingTitle.textContent = item.title;
+  videoFallback.classList.add('hidden');
+  playerSection.classList.remove('hidden');
+  playerSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const url = item.url;
+  if (location.protocol === 'https:' && url.startsWith('http://')){
+    showFallback(url);
+    showToast('Enlace http bloqueado en página https', true);
+    return;
+  }
+  const isHls = /\.m3u8(\?|$)/i.test(url);
+  if (isHls && window.Hls && Hls.isSupported()){
+    hlsInstance = new Hls();
+    hlsInstance.loadSource(url);
+    hlsInstance.attachMedia(videoPlayer);
+    hlsInstance.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) showFallback(url); });
+  } else {
+    videoPlayer.src = url;
+  }
+  videoPlayer.play().catch(() => {});
+}
+
+videoPlayer.addEventListener('error', () => { if (currentStreamUrl) showFallback(currentStreamUrl); });
+
+window.addEventListener('scroll', () => {
+  if (innerHeight + scrollY >= document.body.offsetHeight - 600 && renderedCount < filteredItems.length) renderMoreItems();
+});
+
+searchInput.addEventListener('input', renderGrid);
+$('reloadBtn').addEventListener('click', () => fetchM3UData(true));
+$('closePlayerBtn').addEventListener('click', () => { stopPlayer(); currentStreamUrl = ''; playerSection.classList.add('hidden'); });
+
+$('copyStreamBtn').addEventListener('click', () => {
+  if (!currentStreamUrl) return;
+  const t = document.createElement('input'); t.value = currentStreamUrl; document.body.appendChild(t); t.select();
+  try { document.execCommand('copy'); showToast('Enlace copiado'); } catch (e){ showToast('No se pudo copiar', true); }
+  document.body.removeChild(t);
+});
+
+window.addEventListener('DOMContentLoaded', () => fetchM3UData(false));
+</script>
 </body>
 </html>
